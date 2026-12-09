@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocChat — Grounded RAG Workspace</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <h1>DocChat</h1>
+        <span class="badge">Hybrid RAG</span>
+      </div>
+      <div class="topbar-meta">
+        <span id="provider-pill" class="pill">Loading providers...</span>
+        <span id="metrics-pill" class="pill muted">0 docs · 0 chunks</span>
+        <button id="theme-toggle" class="btn-ghost" title="Toggle theme">☀︎ / ☾</button>
+      </div>
+    </header>
+
+    <!-- 3-Pane Workspace -->
+    <main class="workspace">
+      <!-- Left: Document Library -->
+      <aside class="sidebar">
+        <div class="pane-header">
+          <h2>Documents</h2>
+          <button id="sync-workspace-btn" class="btn-secondary btn-sm">Sync Workspace</button>
+        </div>
+
+        <div id="dropzone" class="dropzone" tabindex="0">
+          <input id="file-input" type="file" accept=".pdf,.txt,.md,.csv,.json" multiple hidden />
+          <div class="dropzone-title">Drop files or click to upload</div>
+          <div class="dropzone-sub">PDF, MD, TXT, CSV, JSON (max 15 MB)</div>
+        </div>
+
+        <div id="upload-status" class="status-banner hidden"></div>
+
+        <div class="doc-filter-note">
+          <span>Select docs to scope retrieval (none = search all)</span>
+        </div>
+
+        <ul id="doc-list" class="doc-list"></ul>
+      </aside>
+
+      <!-- Center: Chat -->
+      <section class="chat-pane">
+        <div id="chat-messages" class="chat-messages">
+          <div class="empty-state" id="empty-state">
+            <div class="empty-icon">◈</div>
+            <h3>Ask questions grounded in your documents</h3>
+            <p>Upload your own files or click <strong>Sync Workspace</strong> on the left to index the workspace knowledge base with hybrid retrieval (BM25 + dense embeddings), inline citations, and confidence guardrails.</p>
+            <div class="starter-chips">
+              <button class="chip" data-q="What is the rollback SLA and deployment policy?">What is the rollback SLA and deployment policy?</button>
+              <button class="chip" data-q="What was the root cause of the November payment latency incident?">What was the root cause of the November payment latency incident?</button>
+              <button class="chip" data-q="What are the Q4 marketing budget figures?">What are the Q4 marketing budget figures?</button>
+            </div>
+          </div>
+        </div>
+
+        <form id="chat-form" class="chat-input-bar">
+          <textarea
+            id="chat-input"
+            rows="1"
+            placeholder="Ask a question about your uploaded documents..."
+            required
+          ></textarea>
+          <button type="submit" id="send-btn" class="btn-primary">Ask</button>
+        </form>
+      </section>
+
+      <!-- Right: Source & Retrieval Inspector -->
+      <aside class="inspector">
+        <div class="pane-header">
+          <h2>Source Inspector</h2>
+          <span id="inspector-count" class="badge muted">0 chunks</span>
+        </div>
+        <div id="inspector-body" class="inspector-body">
+          <div class="inspector-empty">
+            Ask a question or click any citation badge <code>[1]</code> in an answer to inspect retrieved chunks, RRF fusion scores, and dense/BM25 breakdowns.
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

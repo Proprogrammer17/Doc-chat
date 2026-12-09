@@ -1,0 +1,20 @@
+INCIDENT POSTMORTEM: INC-2026-1114
+Title: November Payment Gateway Latency Spike
+Date: November 14, 2026
+Severity: Sev-2
+Duration: 42 minutes (14:12 UTC - 14:54 UTC)
+
+Summary:
+On November 14, checkout requests experienced p99 latency spikes up to 8.4 seconds (normal baseline: 220 ms), resulting in 3.2% timeout errors on the payment confirmation endpoint.
+
+Root Cause:
+A deployment of `billing-service v2.18.0` introduced an unindexed SQL query on the `payment_intents` table (`WHERE merchant_ref = ? AND status = 'PENDING'`). Under peak afternoon traffic (~1,400 req/s), PostgreSQL fell back to sequential scans, saturating read-replica CPU at 99%.
+
+Resolution:
+1. At 14:28 UTC, the on-call engineer rolled back `billing-service` to `v2.17.4`.
+2. At 14:41 UTC, a concurrent composite index `(merchant_ref, status)` was applied to `payment_intents`.
+3. Latency returned to normal (215 ms p99) by 14:54 UTC.
+
+Action Items:
+- Add `EXPLAIN ANALYZE` query-plan regression checks to CI for all new SQL queries.
+- Enforce statement_timeout=2000ms on read-only checkout endpoints.
