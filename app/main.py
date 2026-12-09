@@ -38,6 +38,31 @@ llm_provider = create_llm_provider(settings)
 retriever = HybridRetriever(store=store, embedder=embedder)
 metrics = MetricsCollector()
 
+
+def _reconcile_embeddings_if_needed() -> None:
+    """Re-embed stored chunks automatically when switching embedding providers."""
+    stored_provider = store.get_meta("embedding_provider")
+    chunks = store.get_chunks()
+    if chunks and stored_provider != embedder.name:
+        try:
+            new_embeddings = embedder.embed_texts([c.text for c in chunks])
+            store.update_embeddings([c.chunk_id for c in chunks], new_embeddings)
+            store.set_meta("embedding_provider", embedder.name)
+            log_event(
+                logger,
+                logging.INFO,
+                "embeddings_reconciled",
+                provider=embedder.name,
+                chunk_count=len(chunks),
+            )
+        except Exception as exc:
+            log_event(logger, logging.WARNING, "embeddings_reconcile_failed", error=str(exc))
+    elif stored_provider != embedder.name:
+        store.set_meta("embedding_provider", embedder.name)
+
+
+_reconcile_embeddings_if_needed()
+
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 KNOWLEDGE_BASE_DIR = Path(__file__).resolve().parent.parent / "knowledge_base"
 

@@ -60,6 +60,10 @@ class SQLiteVectorStore:
                     embedding_dim INTEGER NOT NULL,
                     FOREIGN KEY (doc_id) REFERENCES documents(doc_id) ON DELETE CASCADE
                 );
+                CREATE TABLE IF NOT EXISTS store_meta (
+                    key TEXT PRIMARY KEY,
+                    value TEXT NOT NULL
+                );
                 CREATE INDEX IF NOT EXISTS idx_chunks_doc_id ON chunks(doc_id);
                 """
             )
@@ -156,3 +160,26 @@ class SQLiteVectorStore:
             doc_count = conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0]
             chunk_count = conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
         return int(doc_count), int(chunk_count)
+
+    def get_meta(self, key: str) -> str | None:
+        with self._lock, self._connect() as conn:
+            row = conn.execute("SELECT value FROM store_meta WHERE key = ?", (key,)).fetchone()
+        return str(row["value"]) if row else None
+
+    def set_meta(self, key: str, value: str) -> None:
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                "INSERT INTO store_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                (key, value),
+            )
+
+    def update_embeddings(self, chunk_ids: list[str], embeddings: list[list[float]]) -> None:
+        rows = []
+        for cid, emb in zip(chunk_ids, embeddings):
+            arr = np.asarray(emb, dtype=np.float32)
+            rows.append((arr.tobytes(), int(arr.shape[0]), cid))
+        with self._lock, self._connect() as conn:
+            conn.executemany(
+                "UPDATE chunks SET embedding = ?, embedding_dim = ? WHERE chunk_id = ?",
+                rows,
+            )

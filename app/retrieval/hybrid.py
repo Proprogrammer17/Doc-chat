@@ -77,5 +77,6 @@ class HybridRetriever:
                 )
             )
 
+        results = [r for r in results if r.rrf_score > 0]
         results.sort(key=lambda r: r.rrf_score, reverse=True)
         return results[:top_k]

@@ -102,7 +102,7 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
-function renderCitations(citations, activeIndex = null) {
+function renderCitations(citations, activeIndex = null, answerText = "") {
   inspectorCount.textContent = `${citations.length} chunks`;
   inspectorBody.innerHTML = "";
   if (!citations.length) {
@@ -110,15 +110,20 @@ function renderCitations(citations, activeIndex = null) {
     return;
   }
 
+  const citedNums = new Set(
+    Array.from(answerText.matchAll(/\[(\d+)\]/g), (m) => Number(m[1]))
+  );
+
   for (const c of citations) {
     const card = document.createElement("div");
     card.className = "chunk-card" + (activeIndex === c.index ? " active" : "");
     card.id = `chunk-card-${c.index}`;
     const pageStr = c.page !== null ? ` · p. ${c.page}` : "";
+    const citedBadge = citedNums.has(c.index) ? `<span class="badge">Cited</span>` : "";
     card.innerHTML = `
       <div class="chunk-header">
         <span>[${c.index}] ${escapeHtml(c.filename)}${pageStr}</span>
-        <span class="badge">RRF ${c.score}</span>
+        <span style="display:flex;gap:4px;">${citedBadge}<span class="badge">RRF ${c.score}</span></span>
       </div>
       <div class="chunk-scores">
         <span>vec: ${c.vector_score}</span>
@@ -169,7 +174,7 @@ function appendMessage(role, content, data = null) {
       div.querySelectorAll(".cite-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           const idx = Number(btn.dataset.cite);
-          renderCitations(data.citations, idx);
+          renderCitations(data.citations, idx, data.answer);
         });
       });
     }
@@ -203,7 +208,7 @@ async function sendQuery(query) {
     } else {
       appendMessage("assistant", data.answer, data);
       chatHistory.push({ role: "assistant", content: data.answer });
-      renderCitations(data.citations);
+      renderCitations(data.citations, null, data.answer);
     }
   } catch (err) {
     appendMessage("assistant", `Network error: ${err.message}`);
